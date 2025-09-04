@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="CatalogService"
+             targetNamespace="http://catalog.globalbooks.com/"
+             xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:tns="http://catalog.globalbooks.com/"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+
+    <!-- Types -->
+    <types>
+        <xsd:schema targetNamespace="http://catalog.globalbooks.com/">
+            
+            <!-- Product Type -->
+            <xsd:complexType name="Product">
+                <xsd:sequence>
+                    <xsd:element name="productId" type="xsd:string"/>
+                    <xsd:element name="title" type="xsd:string"/>
+                    <xsd:element name="author" type="xsd:string"/>
+                    <xsd:element name="price" type="xsd:decimal"/>
+                    <xsd:element name="currency" type="xsd:string"/>
+                    <xsd:element name="stockQuantity" type="xsd:int"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Get Product Request -->
+            <xsd:complexType name="GetProductRequest">
+                <xsd:sequence>
+                    <xsd:element name="productId" type="xsd:string"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Get Product Response -->
+            <xsd:complexType name="GetProductResponse">
+                <xsd:sequence>
+                    <xsd:element name="product" type="tns:Product"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+        </xsd:schema>
+    </types>
+
+    <!-- Messages -->
+    <message name="GetProductRequestMessage">
+        <part name="parameters" type="tns:GetProductRequest"/>
+    </message>
+
+    <message name="GetProductResponseMessage">
+        <part name="parameters" type="tns:GetProductResponse"/>
+    </message>
+
+    <!-- Port Type -->
+    <portType name="CatalogService">
+        <operation name="getProductById">
+            <input message="tns:GetProductRequestMessage"/>
+            <output message="tns:GetProductResponseMessage"/>
+        </operation>
+    </portType>
+
+    <!-- Binding -->
+    <binding name="CatalogServiceBinding" type="tns:CatalogService">
+        <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <operation name="getProductById">
+            <soap:operation soapAction="http://catalog.globalbooks.com/getProductById"/>
+            <input>
+                <soap:body use="literal"/>
+            </input>
+            <output>
+                <soap:body use="literal"/>
+            </output>
+        </operation>
+    </binding>
+
+    <!-- Service -->
+    <service name="CatalogService">
+        <port name="CatalogServicePort" binding="tns:CatalogServiceBinding">
+            <soap:address location="http://localhost:8080/catalog-service/services/CatalogService"/>
+        </port>
+    </service>
+
+</definitions>

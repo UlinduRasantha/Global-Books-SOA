@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<process name="PlaceOrder" 
+         targetNamespace="http://globalbooks.com/bpel/placeorder"
+         suppressJoinFailure="yes"
+         xmlns="http://docs.oasis-open.org/wsbpel/2.0/process/executable"
+         xmlns:tns="http://globalbooks.com/bpel/placeorder"
+         xmlns:po="http://globalbooks.com/placeorder"
+         xmlns:cat="http://catalog.globalbooks.com/"
+         xmlns:ord="http://orders.globalbooks.com/">
+
+    <!-- Partner Links -->
+    <partnerLinks>
+        <partnerLink name="client" 
+                     partnerLinkType="po:PlaceOrderLT" 
+                     myRole="PlaceOrderProvider"/>
+        <partnerLink name="catalogService" 
+                     partnerLinkType="po:CatalogServiceLT" 
+                     partnerRole="CatalogServiceProvider"/>
+        <partnerLink name="ordersService" 
+                     partnerLinkType="po:OrdersServiceLT" 
+                     partnerRole="OrdersServiceProvider"/>
+    </partnerLinks>
+
+    <!-- Variables -->
+    <variables>
+        <variable name="orderRequest" messageType="po:PlaceOrderRequestMessage"/>
+        <variable name="orderResponse" messageType="po:PlaceOrderResponseMessage"/>
+        <variable name="catalogRequest" messageType="cat:GetProductRequestMessage"/>
+        <variable name="catalogResponse" messageType="cat:GetProductResponseMessage"/>
+        <variable name="orderServiceRequest" messageType="ord:CreateOrderRequestMessage"/>
+        <variable name="orderServiceResponse" messageType="ord:CreateOrderResponseMessage"/>
+        <variable name="currentItem" type="po:OrderItem"/>
+        <variable name="totalPrice" type="xsd:decimal"/>
+        <variable name="itemIndex" type="xsd:int"/>
+    </variables>
+
+    <!-- Main Process Sequence -->
+    <sequence>
+        <!-- Receive Order Request -->
+        <receive name="ReceiveOrderRequest" 
+                 partnerLink="client" 
+                 portType="po:PlaceOrderPortType" 
+                 operation="placeOrder" 
+                 variable="orderRequest" 
+                 createInstance="yes"/>
+
+        <!-- Initialize Variables -->
+        <assign name="InitializeVariables">
+            <copy>
+                <from>0.00</from>
+                <to variable="totalPrice"/>
+            </copy>
+            <copy>
+                <from>0</from>
+                <to variable="itemIndex"/>
+            </copy>
+        </assign>
+
+        <!-- Price Lookup Loop for Each Item -->
+        <forEach name="PriceLookupLoop" 
+                 counterName="counter" 
+                 parallel="no">
+            <startCounterValue>1</startCounterValue>
+            <finalCounterValue>count($orderRequest.parameters/items/item)</finalCounterValue>
+            
+            <scope>
+                <sequence>
+                    <!-- Get Current Item -->
+                    <assign name="GetCurrentItem">
+                        <copy>
+                            <from>$orderRequest.parameters/items/item[position() = $counter]</from>
+                            <to variable="currentItem"/>
+                        </copy>
+                    </assign>
+
+                    <!-- Prepare Catalog Service Request -->
+                    <assign name="PrepareCatalogRequest">
+                        <copy>
+                            <from>$currentItem/productId</from>
+                            <to variable="catalogRequest" part="parameters" query="/productId"/>
+                        </copy>
+                    </assign>
+
+                    <!-- Invoke Catalog Service -->
+                    <invoke name="GetProductPrice" 
+                            partnerLink="catalogService" 
+                            portType="cat:CatalogService" 
+                            operation="getProductById" 
+                            inputVariable="catalogRequest" 
+                            outputVariable="catalogResponse"/>
+
+                    <!-- Calculate Item Total and Add to Overall Total -->
+                    <assign name="CalculateItemTotal">
+                        <copy>
+                            <from>$totalPrice + ($catalogResponse.parameters/price * $currentItem/quantity)</from>
+                            <to variable="totalPrice"/>
+                        </copy>
+                        <copy>
+                            <from>$catalogResponse.parameters/price</from>
+                            <to>$orderRequest.parameters/items/item[position() = $counter]/price</to>
+                        </copy>
+                    </assign>
+                </sequence>
+            </scope>
+        </forEach>
+
+        <!-- Prepare Order Service Request -->
+        <assign name="PrepareOrderRequest">
+            <copy>
+                <from>$orderRequest.parameters/customerId</from>
+                <to variable="orderServiceRequest" part="parameters" query="/customerId"/>
+            </copy>
+            <copy>
+                <from>$orderRequest.parameters/items</from>
+                <to variable="orderServiceRequest" part="parameters" query="/items"/>
+            </copy>
+            <copy>
+                <from>$orderRequest.parameters/paymentMethod</from>
+                <to variable="orderServiceRequest" part="parameters" query="/paymentMethod"/>
+            </copy>
+            <copy>
+                <from>$orderRequest.parameters/shippingAddress</from>
+                <to variable="orderServiceRequest" part="parameters" query="/shippingAddress"/>
+            </copy>
+            <copy>
+                <from>$totalPrice</from>
+                <to variable="orderServiceRequest" part="parameters" query="/totalAmount"/>
+            </copy>
+        </assign>
+
+        <!-- Invoke Orders Service -->
+        <invoke name="CreateOrder" 
+                partnerLink="ordersService" 
+                portType="ord:OrdersService" 
+                operation="createOrder" 
+                inputVariable="orderServiceRequest" 
+                outputVariable="orderServiceResponse"/>
+
+        <!-- Prepare Response -->
+        <assign name="PrepareResponse">
+            <copy>
+                <from>$orderServiceResponse.parameters/orderId</from>
+                <to variable="orderResponse" part="parameters" query="/orderId"/>
+            </copy>
+            <copy>
+                <from>$orderServiceResponse.parameters/status</from>
+                <to variable="orderResponse" part="parameters" query="/status"/>
+            </copy>
+            <copy>
+                <from>$totalPrice</from>
+                <to variable="orderResponse" part="parameters" query="/totalAmount"/>
+            </copy>
+            <copy>
+                <from>"Order placed successfully"</from>
+                <to variable="orderResponse" part="parameters" query="/message"/>
+            </copy>
+        </assign>
+
+        <!-- Reply to Client -->
+        <reply name="ReplyToClient" 
+               partnerLink="client" 
+               portType="po:PlaceOrderPortType" 
+               operation="placeOrder" 
+               variable="orderResponse"/>
+    </sequence>
+
+</process>

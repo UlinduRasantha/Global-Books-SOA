@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deploy xmlns="http://www.apache.org/ode/schemas/dd/2007/03"
+        xmlns:po="http://globalbooks.com/placeorder"
+        xmlns:cat="http://catalog.globalbooks.com/"
+        xmlns:ord="http://orders.globalbooks.com/">
+
+    <process name="po:PlaceOrder">
+        
+        <!-- Provide the PlaceOrder service interface -->
+        <active>true</active>
+        <retired>false</retired>
+        <process-events generate="all"/>
+        
+        <provide partnerLink="client">
+            <service name="po:PlaceOrderService" port="PlaceOrderPort"/>
+        </provide>
+
+        <!-- Configure CatalogService invocation -->
+        <invoke partnerLink="catalogService">
+            <service name="cat:CatalogService" port="CatalogServicePort">
+                <endpoint>http://localhost:8080/catalog-service/services/CatalogService</endpoint>
+            </service>
+        </invoke>
+
+        <!-- Configure OrdersService invocation -->
+        <invoke partnerLink="ordersService">
+            <service name="ord:OrdersService" port="OrdersServicePort">
+                <endpoint>http://localhost:8081/orders-service/soap/OrdersService</endpoint>
+            </service>
+        </invoke>
+
+        <!-- Property definitions for correlation (optional) -->
+        <property name="customerId">
+            <from>$orderRequest.parameters/customerId</from>
+        </property>
+
+    </process>
+
+</deploy>

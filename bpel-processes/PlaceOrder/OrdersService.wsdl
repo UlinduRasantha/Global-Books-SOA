@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="OrdersService"
+             targetNamespace="http://orders.globalbooks.com/"
+             xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:tns="http://orders.globalbooks.com/"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+
+    <!-- Types -->
+    <types>
+        <xsd:schema targetNamespace="http://orders.globalbooks.com/">
+            
+            <!-- Order Item Type -->
+            <xsd:complexType name="OrderItem">
+                <xsd:sequence>
+                    <xsd:element name="productId" type="xsd:string"/>
+                    <xsd:element name="quantity" type="xsd:int"/>
+                    <xsd:element name="price" type="xsd:decimal"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Shipping Address Type -->
+            <xsd:complexType name="ShippingAddress">
+                <xsd:sequence>
+                    <xsd:element name="street" type="xsd:string"/>
+                    <xsd:element name="city" type="xsd:string"/>
+                    <xsd:element name="state" type="xsd:string"/>
+                    <xsd:element name="zipCode" type="xsd:string"/>
+                    <xsd:element name="country" type="xsd:string"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Create Order Request -->
+            <xsd:complexType name="CreateOrderRequest">
+                <xsd:sequence>
+                    <xsd:element name="customerId" type="xsd:string"/>
+                    <xsd:element name="items">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="item" type="tns:OrderItem" maxOccurs="unbounded"/>
+                            </xsd:sequence>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="paymentMethod" type="xsd:string"/>
+                    <xsd:element name="shippingAddress" type="tns:ShippingAddress"/>
+                    <xsd:element name="totalAmount" type="xsd:decimal"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+            <!-- Create Order Response -->
+            <xsd:complexType name="CreateOrderResponse">
+                <xsd:sequence>
+                    <xsd:element name="orderId" type="xsd:string"/>
+                    <xsd:element name="status" type="xsd:string"/>
+                    <xsd:element name="totalAmount" type="xsd:decimal"/>
+                    <xsd:element name="orderDate" type="xsd:dateTime"/>
+                </xsd:sequence>
+            </xsd:complexType>
+
+        </xsd:schema>
+    </types>
+
+    <!-- Messages -->
+    <message name="CreateOrderRequestMessage">
+        <part name="parameters" type="tns:CreateOrderRequest"/>
+    </message>
+
+    <message name="CreateOrderResponseMessage">
+        <part name="parameters" type="tns:CreateOrderResponse"/>
+    </message>
+
+    <!-- Port Type -->
+    <portType name="OrdersService">
+        <operation name="createOrder">
+            <input message="tns:CreateOrderRequestMessage"/>
+            <output message="tns:CreateOrderResponseMessage"/>
+        </operation>
+    </portType>
+
+    <!-- Binding -->
+    <binding name="OrdersServiceBinding" type="tns:OrdersService">
+        <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <operation name="createOrder">
+            <soap:operation soapAction="http://orders.globalbooks.com/createOrder"/>
+            <input>
+                <soap:body use="literal"/>
+            </input>
+            <o>
+                <soap:body use="literal"/>
+            </o>
+        </operation>
+    </binding>
+
+    <!-- Service -->
+    <service name="OrdersService">
+        <port name="OrdersServicePort" binding="tns:OrdersServiceBinding">
+            <soap:address location="http://localhost:8081/orders-service/soap/OrdersService"/>
+        </port>
+    </service>
+
+</definitions>
